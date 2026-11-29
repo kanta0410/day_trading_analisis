@@ -180,7 +180,9 @@ def get_ai_review(stats):
         response = model.generate_content(prompt)
         return response.text
     except Exception as e:
-        return f"AI Review Error: {e}"
+        # The client sometimes puts the API key in the error text.
+        message = str(e).replace(api_key, "[redacted]")
+        return f"AI Review Error: {type(e).__name__}: {message}"
 
 def generate_report(stats, ai_review):
     report = f"# 📈 トレード分析レポート ({datetime.now().strftime('%Y-%m-%d %H:%M')})\n\n"
@@ -228,9 +230,10 @@ def send_email(report_text):
             server.starttls()
             server.login(sender, password)
             server.send_message(msg)
-        print(f"Email sent to {receiver}")
+        print("Email sent.")
     except Exception as e:
-        print(f"Failed to send email: {e}")
+        # SMTP errors can include the sender or recipient address.
+        print(f"Failed to send email ({type(e).__name__}).")
 
 if __name__ == "__main__":
     raw_df = load_and_clean_csv("trades")
